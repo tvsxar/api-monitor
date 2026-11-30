@@ -3,12 +3,14 @@ import { Link, useParams } from 'react-router'
 import { deleteEndpoint, saveEndpoint } from '../api/endpoints'
 import { fetchProject } from '../api/projects'
 import { DeleteEndpointDialog } from '../components/DeleteEndpointDialog'
+import { EndpointAccessDialog } from '../components/EndpointAccessDialog'
 import { EndpointForm } from '../components/EndpointForm'
 import { EndpointList } from '../components/EndpointList'
 import { ProjectFooter } from '../components/ProjectFooter'
 import { ProjectSidebar } from '../components/ProjectSidebar'
 import type { ProjectDetails } from '../types/project'
 import type { Endpoint } from '../types/endpoint'
+import type { EndpointAccess } from '../types/endpointAccess'
 
 export function ProjectDetailsPage() {
   const { projectId } = useParams()
@@ -19,6 +21,7 @@ export function ProjectDetailsPage() {
 
 function ProjectDetailsView({ projectId }: { projectId: string }) {
   const [project, setProject] = useState<ProjectDetails | null>(null)
+  const [endpointForAccess, setEndpointForAccess] = useState<Endpoint | null>(null)
   const [error, setError] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Endpoint | null>(null)
@@ -56,6 +59,13 @@ function ProjectDetailsView({ projectId }: { projectId: string }) {
     setEditing(endpoint)
     setSaveError('')
     setFormOpen(true)
+  }
+
+  function updateAccess(endpointId: string, access: EndpointAccess | null) {
+    setProject((current) => current && {
+      ...current,
+      endpoints: current.endpoints.map((endpoint) => endpoint.id === endpointId ? { ...endpoint, access } : endpoint),
+    })
   }
 
   function openDeleteDialog(endpoint: Endpoint) {
@@ -142,6 +152,7 @@ function ProjectDetailsView({ projectId }: { projectId: string }) {
                 endpoints={project.endpoints}
                 onEdit={openEndpointForm}
                 onDelete={openDeleteDialog}
+                onConfigureAccess={setEndpointForAccess}
               />
             </>
           ) : (
@@ -150,6 +161,14 @@ function ProjectDetailsView({ projectId }: { projectId: string }) {
         </section>
       </div>
       <ProjectFooter />
+      {endpointForAccess && (
+        <EndpointAccessDialog
+          projectId={projectId}
+          endpoint={endpointForAccess}
+          onSave={updateAccess}
+          onClose={() => setEndpointForAccess(null)}
+        />
+      )}
       <DeleteEndpointDialog
         endpoint={endpointToDelete}
         deleting={deleting}

@@ -1,5 +1,6 @@
 import { apiUrl } from '../config/apiUrl'
 import type { Endpoint, EndpointInput } from '../types/endpoint'
+import type { EndpointAccess, EndpointAccessInput } from '../types/endpointAccess'
 
 function endpointsUrl(projectId: string, endpointId?: string) {
   const url = `${apiUrl}/api/projects/${encodeURIComponent(projectId)}/endpoints`
@@ -30,4 +31,24 @@ export async function deleteEndpoint(projectId: string, endpointId: string) {
     const error = await res.json().catch(() => null)
     throw new Error(error?.message || 'Could not delete the endpoint. Try again.')
   }
+}
+
+export async function saveEndpointAccess(
+  projectId: string,
+  endpointId: string,
+  input: EndpointAccessInput | null,
+): Promise<EndpointAccess | null> {
+  const res = await fetch(`${endpointsUrl(projectId, endpointId)}/access`, {
+    method: input ? 'PUT' : 'DELETE',
+    credentials: 'include',
+    headers: input ? { 'Content-Type': 'application/json' } : undefined,
+    body: input ? JSON.stringify(input) : undefined,
+  })
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => null)
+    throw new Error(error?.message || 'Could not save access settings. Try again.')
+  }
+
+  return input ? res.json() : null
 }

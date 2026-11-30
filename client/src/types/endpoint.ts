@@ -1,3 +1,5 @@
+import type { EndpointAccess } from './endpointAccess'
+
 export type Endpoint = {
   id: string
   name: string
@@ -5,12 +7,7 @@ export type Endpoint = {
   intervalSeconds: number
   timeoutMs: number
   expectedStatus: number
-  access: {
-    type: 'API_KEY' | 'LOGIN'
-    keyLocation: 'HEADER' | 'QUERY' | null
-    keyName: string | null
-    loginPath: string | null
-  } | null
+  access: EndpointAccess | null
 }
 
 export type EndpointInput = {

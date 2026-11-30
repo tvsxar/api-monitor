@@ -7,7 +7,7 @@ export async function fetchProjects(signal: AbortSignal): Promise<Project[]> {
   return res.json()
 }
 
-export async function fetchProject(projectId: string, signal: AbortSignal): Promise<ProjectDetails> {
+export async function fetchProject(projectId: string, signal?: AbortSignal): Promise<ProjectDetails> {
   const res = await fetch(`${apiUrl}/api/projects/${encodeURIComponent(projectId)}`, {
     signal,
     credentials: 'include',
