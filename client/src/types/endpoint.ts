@@ -12,3 +12,11 @@ export type Endpoint = {
     loginPath: string | null
   } | null
 }
+
+export type EndpointInput = {
+  name: string
+  path: string
+  intervalSeconds?: number
+  timeoutMs?: number
+  expectedStatus?: number
+}
