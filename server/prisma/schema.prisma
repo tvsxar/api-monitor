@@ -86,17 +86,40 @@ model Project {
 }
 
 model Endpoint {
-  id              String   @id @default(uuid())
+  id              String          @id @default(uuid())
   projectId       String
-  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   name            String
   path            String
-  intervalSeconds Int      @default(600)
-  timeoutMs       Int      @default(10000)
-  expectedStatus  Int      @default(200)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  intervalSeconds Int             @default(600)
+  timeoutMs       Int             @default(10000)
+  expectedStatus  Int             @default(200)
+  access          EndpointAccess?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@index([projectId])
   @@map("endpoint")
+}
+
+enum EndpointAccessType {
+  API_KEY
+  LOGIN
+}
+
+enum EndpointKeyLocation {
+  HEADER
+  QUERY
+}
+
+model EndpointAccess {
+  endpointId           String               @id
+  endpoint             Endpoint             @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  type                 EndpointAccessType
+  keyLocation          EndpointKeyLocation?
+  keyName              String?
+  loginPath            String?
+  encryptedCredentials String
+
+  @@map("endpoint_access")
 }

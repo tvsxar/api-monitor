@@ -30,6 +30,9 @@ export function findProjectWithEndpoints(ownerId: string, projectId: string) {
           expectedStatus: true,
           createdAt: true,
           updatedAt: true,
+          access: {
+            select: { type: true, keyLocation: true, keyName: true, loginPath: true },
+          },
         },
       },
     },

@@ -1,16 +1,22 @@
 import { Router } from 'express';
+import { deleteEndpointAccessController, saveEndpointAccessController } from '../controllers/endpointAccess.js';
 import {
   createEndpointController,
   deleteEndpointController,
   listEndpointsController,
   updateEndpointController,
 } from '../controllers/endpoints.js';
-import { validateEndpointBody, validateEndpointParams } from '../middleware/validateEndpoint.js';
+import { validateBody } from '../middleware/validateBody.js';
+import { validateEndpointParams } from '../middleware/validateEndpoint.js';
 import { validateProjectParams } from '../middleware/validateProject.js';
+import { endpointAccessInput } from '../validation/endpointAccess.js';
+import { endpointInput } from '../validation/endpoints.js';
 
 export const endpointsRouter = Router({ mergeParams: true });
 
 endpointsRouter.get('/', validateProjectParams, listEndpointsController);
-endpointsRouter.post('/', validateProjectParams, validateEndpointBody, createEndpointController);
-endpointsRouter.put('/:endpointId', validateEndpointParams, validateEndpointBody, updateEndpointController);
+endpointsRouter.post('/', validateProjectParams, validateBody(endpointInput), createEndpointController);
+endpointsRouter.put('/:endpointId', validateEndpointParams, validateBody(endpointInput), updateEndpointController);
 endpointsRouter.delete('/:endpointId', validateEndpointParams, deleteEndpointController);
+endpointsRouter.put('/:endpointId/access', validateEndpointParams, validateBody(endpointAccessInput), saveEndpointAccessController);
+endpointsRouter.delete('/:endpointId/access', validateEndpointParams, deleteEndpointAccessController);
