@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { useSession } from '../api/auth'
 import { LoginPage } from '../pages/LoginPage'
+import { ProjectDetailsPage } from '../pages/ProjectDetailsPage'
 import { ProjectsPage } from '../pages/ProjectsPage'
 
 export function AppRouter() {
@@ -24,6 +25,10 @@ export function AppRouter() {
             <Route path="/projects" element={session
               ? <ProjectsPage key={session.user.id} email={session.user.email} />
               : <Navigate to="/login" replace />}
+            />
+            <Route
+              path="/projects/:projectId"
+              element={session ? <ProjectDetailsPage key={session.user.id} /> : <Navigate to="/login" replace />}
             />
             <Route path="*" element={<Navigate to={session ? '/projects' : '/login'} replace />} />
           </Routes>
