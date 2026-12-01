@@ -28,13 +28,15 @@ npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. Vite proxies `/api` to Express so the browser can use the same origin for session cookies.
+Open `http://127.0.0.1:5173`. The client calls Express directly at `http://127.0.0.1:3000` by default in development. To use another API origin, copy `client/.env.example` to `client/.env` and set `VITE_API_URL`. Set `VITE_API_URL` before building the production client.
 
 ## PostgreSQL and authentication
 
 Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` to the direct connection URL from your Neon development database. Use `sslmode=verify-full` to explicitly verify the server certificate and hostname. Keep any other URL parameters supplied by Neon.
 
-Keep `BETTER_AUTH_URL` set to `http://127.0.0.1:5173` for local development. Generate a value for `BETTER_AUTH_SECRET` with `openssl rand -base64 32` and store it in `server/.env`.
+Set `BETTER_AUTH_URL` to the public API origin, locally `http://127.0.0.1:3000`. Generate a value for `BETTER_AUTH_SECRET` with `openssl rand -base64 32` and store it in `server/.env`.
+
+Set `CLIENT_ORIGIN` to the frontend origin, for example `http://127.0.0.1:5173` locally. In production it is required and should be the frontend's public HTTPS origin. Project and endpoint write requests must send that exact value in the `Origin` header.
 
 From `server/`, apply the checked-in migration to your development database, generate Prisma Client and verify the connection:
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { signOut } from '../api/auth'
-import { fetchProjects, saveProject } from '../api/projects'
+import { fetchProject, fetchProjects, saveProject } from '../api/projects'
 import { ProjectFooter } from '../components/ProjectFooter'
 import { ProjectForm } from '../components/ProjectForm'
 import { ProjectList } from '../components/ProjectList'
@@ -20,6 +20,7 @@ export function ProjectsPage({ email }: { email: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [baseUrlToConfirm, setBaseUrlToConfirm] = useState('')
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -49,15 +50,26 @@ export function ProjectsPage({ email }: { email: string }) {
 
   async function handleSaveProject(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving) return
+
     const form = event.currentTarget
     const fields = new FormData(form)
+    const baseUrl = String(fields.get('baseUrl') ?? '').trim()
     setSaving(true)
     setSaveError('')
 
     try {
+      if (editing && new URL(baseUrl).origin !== editing.baseUrl && baseUrl !== baseUrlToConfirm) {
+        const details = await fetchProject(editing.id)
+        if (details.endpoints.length > 0) {
+          setBaseUrlToConfirm(baseUrl)
+          return
+        }
+      }
+
       const saved = await saveProject({
         name: String(fields.get('name') ?? ''),
-        baseUrl: String(fields.get('baseUrl') ?? ''),
+        baseUrl,
       }, editing?.id)
 
       setProjects((items) => editing
@@ -74,6 +86,7 @@ export function ProjectsPage({ email }: { email: string }) {
   function selectProject(project: Project | null) {
     setEditing(project)
     setSaveError('')
+    setBaseUrlToConfirm('')
     setFormOpen(true)
   }
 
@@ -141,6 +154,8 @@ export function ProjectsPage({ email }: { email: string }) {
             editing={editing}
             saving={saving}
             saveError={saveError}
+            confirmBaseUrlChange={Boolean(baseUrlToConfirm)}
+            onBaseUrlChange={() => setBaseUrlToConfirm('')}
             onSubmit={handleSaveProject}
             onCancel={() => setFormOpen(false)}
           />
