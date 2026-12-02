@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getCheckHistoryController } from '../controllers/checkResults.js';
 import { deleteEndpointAccessController, saveEndpointAccessController } from '../controllers/endpointAccess.js';
 import {
   createEndpointController,
@@ -20,5 +21,6 @@ endpointsRouter.post('/', validateProjectParams, validateBody(endpointInput), cr
 endpointsRouter.put('/:endpointId', validateEndpointParams, validateBody(endpointInput), updateEndpointController);
 endpointsRouter.delete('/:endpointId', validateEndpointParams, deleteEndpointController);
 endpointsRouter.post('/:endpointId/run', validateEndpointParams, runEndpointController);
+endpointsRouter.get('/:endpointId/checks', validateEndpointParams, getCheckHistoryController);
 endpointsRouter.put('/:endpointId/access', validateEndpointParams, validateBody(endpointAccessInput), saveEndpointAccessController);
 endpointsRouter.delete('/:endpointId/access', validateEndpointParams, deleteEndpointAccessController);

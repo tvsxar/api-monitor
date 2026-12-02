@@ -1,6 +1,7 @@
 import { EndpointNotFoundError } from '../errors/endpointErrors.js';
 import { encryptEndpointCredentials } from '../lib/encryptEndpointCredentials.js';
-import { deleteEndpointAccess, findOwnedEndpoint, upsertEndpointAccess } from '../repositories/endpointAccess.js';
+import { deleteEndpointAccess, upsertEndpointAccess } from '../repositories/endpointAccess.js';
+import { findOwnedEndpoint } from '../repositories/endpoints.js';
 import type { EndpointAccessInput } from '../types/endpointAccess.js';
 
 export async function saveEndpointAccess(ownerId: string, projectId: string, endpointId: string, input: EndpointAccessInput) {

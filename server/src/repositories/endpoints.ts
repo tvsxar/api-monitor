@@ -15,6 +15,13 @@ export function findEndpointsByProject(projectId: string) {
   });
 }
 
+export function findOwnedEndpoint(ownerId: string, projectId: string, endpointId: string) {
+  return prisma.endpoint.findUnique({
+    where: { id: endpointId, projectId, project: { ownerId } },
+    select: { id: true },
+  });
+}
+
 export async function findEndpointForRun(ownerId: string, projectId: string, endpointId: string) {
   const endpoint = await prisma.endpoint.findUnique({
     where: { id: endpointId, projectId, project: { ownerId } },

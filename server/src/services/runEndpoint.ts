@@ -1,6 +1,7 @@
 import { AppError } from '../errors/appError.js';
 import { EndpointNotFoundError } from '../errors/endpointErrors.js';
 import { requestEndpoint } from '../http/requestEndpoint.js';
+import { createCheckResult } from '../repositories/checkResults.js';
 import { findEndpointForRun } from '../repositories/endpoints.js';
 
 const activeChecks = new Set<string>();
@@ -29,7 +30,16 @@ export async function runEndpoint(ownerId: string, projectId: string, endpointId
   setTimeout(() => recentRuns.delete(ownerId), cooldownMs).unref();
 
   try {
+    const checkedAt = new Date();
     const result = await requestEndpoint(url, timeoutMs);
+    await createCheckResult({
+      endpointId,
+      checkedAt,
+      durationMs: result.durationMs,
+      expectedStatus,
+      actualStatus: result.status ?? null,
+      error: result.error ?? null,
+    });
     return { ...result, expectedStatus, passed: result.status === expectedStatus };
   } finally {
     activeChecks.delete(endpointId);
