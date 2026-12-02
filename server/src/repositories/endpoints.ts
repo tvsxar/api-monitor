@@ -15,6 +15,23 @@ export function findEndpointsByProject(projectId: string) {
   });
 }
 
+export async function findEndpointForRun(ownerId: string, projectId: string, endpointId: string) {
+  const endpoint = await prisma.endpoint.findUnique({
+    where: { id: endpointId, projectId, project: { ownerId } },
+    select: {
+      path: true,
+      timeoutMs: true,
+      expectedStatus: true,
+      project: { select: { baseUrl: true } },
+      access: { select: { type: true } },
+    },
+  });
+  if (!endpoint) return null;
+
+  const { project, ...settings } = endpoint;
+  return { baseUrl: project.baseUrl, ...settings };
+}
+
 export function createEndpointWithinLimit(
   ownerId: string,
   projectId: string,
