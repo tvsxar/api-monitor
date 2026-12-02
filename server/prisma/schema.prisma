@@ -95,11 +95,27 @@ model Endpoint {
   timeoutMs       Int             @default(10000)
   expectedStatus  Int             @default(200)
   access          EndpointAccess?
+  checkResults    CheckResult[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
   @@index([projectId])
   @@map("endpoint")
+}
+
+model CheckResult {
+  id             String   @id @default(uuid())
+  endpointId     String
+  endpoint       Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  checkedAt      DateTime @default(now())
+  durationMs     Int
+  expectedStatus Int
+  actualStatus   Int?
+  error          String?
+
+  @@index([endpointId, checkedAt])
+  @@index([checkedAt])
+  @@map("check_result")
 }
 
 enum EndpointAccessType {
