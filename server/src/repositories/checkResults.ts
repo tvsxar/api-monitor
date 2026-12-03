@@ -14,3 +14,10 @@ export function listCheckResults(ownerId: string, projectId: string, endpointId:
     take: limit,
   });
 }
+
+export async function deleteCheckResultsBefore(cutoff: Date) {
+  const { count } = await prisma.checkResult.deleteMany({
+    where: { checkedAt: { lt: cutoff } },
+  });
+  return count;
+}
