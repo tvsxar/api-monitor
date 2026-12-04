@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { deleteEndpoint, saveEndpoint } from '../api/endpoints'
+import { deleteEndpoint, runEndpoint, saveEndpoint } from '../api/endpoints'
 import { fetchProject } from '../api/projects'
 import { DeleteEndpointDialog } from '../components/DeleteEndpointDialog'
 import { EndpointAccessDialog } from '../components/EndpointAccessDialog'
@@ -30,6 +30,9 @@ function ProjectDetailsView({ projectId }: { projectId: string }) {
   const [deleting, setDeleting] = useState(false)
   const [endpointToDelete, setEndpointToDelete] = useState<Endpoint | null>(null)
   const [deleteError, setDeleteError] = useState('')
+  const [historyVersions, setHistoryVersions] = useState<Record<string, number>>({})
+  const [runningEndpointId, setRunningEndpointId] = useState<string | null>(null)
+  const [runError, setRunError] = useState<{ endpointId: string; message: string } | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -71,6 +74,24 @@ function ProjectDetailsView({ projectId }: { projectId: string }) {
   function openDeleteDialog(endpoint: Endpoint) {
     setDeleteError('')
     setEndpointToDelete(endpoint)
+  }
+
+  async function handleRunEndpoint(endpointId: string) {
+    if (runningEndpointId) return
+
+    setRunningEndpointId(endpointId)
+    setRunError(null)
+    try {
+      await runEndpoint(projectId, endpointId)
+      setHistoryVersions((current) => ({ ...current, [endpointId]: (current[endpointId] ?? 0) + 1 }))
+    } catch (err) {
+      setRunError({
+        endpointId,
+        message: err instanceof Error ? err.message : 'Could not run the check. Try again.',
+      })
+    } finally {
+      setRunningEndpointId(null)
+    }
   }
 
   async function handleDeleteEndpoint() {
@@ -150,6 +171,11 @@ function ProjectDetailsView({ projectId }: { projectId: string }) {
               </div>
               <EndpointList
                 endpoints={project.endpoints}
+                projectId={projectId}
+                historyVersions={historyVersions}
+                runningEndpointId={runningEndpointId}
+                runError={runError}
+                onRun={handleRunEndpoint}
                 onEdit={openEndpointForm}
                 onDelete={openDeleteDialog}
                 onConfigureAccess={setEndpointForAccess}

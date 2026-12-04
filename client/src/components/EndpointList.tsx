@@ -1,13 +1,21 @@
 import type { Endpoint } from '../types/endpoint'
+import { EndpointCheckHistory } from './EndpointCheckHistory'
 
 type EndpointListProps = {
   endpoints: Endpoint[]
+  projectId: string
+  historyVersions: Record<string, number>
+  runningEndpointId: string | null
+  runError: { endpointId: string; message: string } | null
+  onRun: (endpointId: string) => void
   onEdit: (endpoint: Endpoint) => void
   onDelete: (endpoint: Endpoint) => void
   onConfigureAccess: (endpoint: Endpoint) => void
 }
 
-export function EndpointList({ endpoints, onEdit, onDelete, onConfigureAccess }: EndpointListProps) {
+export function EndpointList({
+  endpoints, projectId, historyVersions, runningEndpointId, runError, onRun, onEdit, onDelete, onConfigureAccess,
+}: EndpointListProps) {
   if (endpoints.length === 0) {
     return <p className="m-0 rounded-xl border border-dashed border-zinc-700 bg-zinc-900 p-6 text-zinc-400">No endpoints yet.</p>
   }
@@ -15,46 +23,79 @@ export function EndpointList({ endpoints, onEdit, onDelete, onConfigureAccess }:
   return (
     <ul className="m-0 list-none space-y-3 p-0">
       {endpoints.map((endpoint) => (
-        <li key={endpoint.id} className="flex flex-col gap-4 rounded-xl border border-solid border-zinc-800 bg-zinc-900 p-4 md:flex-row md:items-start md:justify-between">
-          <div className="min-w-0">
-            <h3 className="m-0 text-base font-semibold wrap-anywhere">{endpoint.name}</h3>
-            <p className="m-0 mt-1 font-mono text-sm wrap-anywhere text-zinc-300">GET {endpoint.path}</p>
-            <p className="m-0 mt-2 text-sm text-zinc-400">
-              Every {endpoint.intervalSeconds}s · Timeout {endpoint.timeoutMs}ms · Expected HTTP {endpoint.expectedStatus}
-            </p>
-            <p className="m-0 mt-2 text-sm text-zinc-400">
-              Access: {endpoint.access?.type === 'LOGIN' ? 'Sign in first' : endpoint.access ? 'API key' : 'No authentication'}
-            </p>
+        <li key={endpoint.id} className="flex flex-col gap-4 rounded-xl border border-solid border-zinc-800 bg-zinc-900 p-4">
+          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div className="min-w-0">
+              <h3 className="m-0 text-base font-semibold wrap-anywhere">{endpoint.name}</h3>
+              <p className="m-0 mt-1 font-mono text-sm wrap-anywhere text-zinc-300">GET {endpoint.path}</p>
+              <p className="m-0 mt-2 text-sm text-zinc-400">
+                Every {endpoint.intervalSeconds}s · Timeout {endpoint.timeoutMs}ms · Expected HTTP {endpoint.expectedStatus}
+              </p>
+              <p className="m-0 mt-2 text-sm text-zinc-400">
+                Access: {endpoint.access?.type === 'LOGIN' ? 'Sign in first' : endpoint.access ? 'API key' : 'No authentication'}
+              </p>
+              {endpoint.access && (
+                <p className="m-0 mt-2 text-sm text-zinc-400">Run now is available for public endpoints only.</p>
+              )}
+              {runError?.endpointId === endpoint.id && (
+                <p role="alert" className="m-0 mt-2 text-sm text-rose-300">{runError.message}</p>
+              )}
+            </div>
+            <div className="flex shrink-0 gap-2 self-end md:self-auto">
+              <button
+                type="button"
+                disabled={Boolean(endpoint.access) || runningEndpointId !== null}
+                onClick={() => onRun(endpoint.id)}
+                className="min-h-10 rounded-lg border-0 bg-green-400 px-3 font-sans text-sm font-semibold text-zinc-950 enabled:cursor-pointer enabled:hover:bg-green-300 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-green-400 disabled:opacity-50"
+              >
+                {runningEndpointId === endpoint.id ? 'Checking…' : 'Run now'}
+              </button>
+              <details
+                className="relative"
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && event.currentTarget.open) {
+                    event.currentTarget.open = false
+                    event.currentTarget.querySelector('summary')?.focus()
+                  }
+                }}
+              >
+                <summary
+                  aria-label={`Actions for ${endpoint.name}`}
+                  className="grid min-h-10 w-10 cursor-pointer list-none place-items-center rounded-lg border border-solid border-zinc-700 bg-zinc-950 text-lg text-zinc-200 hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-green-400 [&::-webkit-details-marker]:hidden"
+                >
+                  <span aria-hidden="true">⋯</span>
+                </summary>
+                <div className="absolute right-0 z-10 mt-2 grid w-44 gap-1 rounded-lg border border-solid border-zinc-700 bg-zinc-950 p-1 shadow-xl">
+                  {[
+                    { label: 'Edit', action: onEdit },
+                    { label: 'Configure access', action: onConfigureAccess },
+                    { label: 'Delete', action: onDelete },
+                  ].map(({ label, action }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={(event) => {
+                        const details = event.currentTarget.closest('details')
+                        if (details) {
+                          details.open = false
+                          details.querySelector('summary')?.focus()
+                        }
+                        action(endpoint)
+                      }}
+                      className={`min-h-10 cursor-pointer rounded-md border-0 bg-transparent px-3 text-left font-sans text-sm font-medium hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-green-400 ${label === 'Delete' ? 'text-rose-300' : 'text-zinc-200'}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </div>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-label={`Configure access for ${endpoint.name}`}
-              onClick={() => onConfigureAccess(endpoint)}
-              className="min-h-10 cursor-pointer rounded-lg border border-solid border-zinc-700 bg-zinc-950 px-3 font-sans text-sm font-medium text-zinc-200 hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-green-400"
-            >
-              Configure access
-            </button>
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-label={`Edit ${endpoint.name}`}
-              onClick={() => onEdit(endpoint)}
-              className="min-h-10 cursor-pointer rounded-lg border border-solid border-zinc-700 bg-zinc-950 px-3 font-sans text-sm font-medium text-green-300 enabled:hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-green-400 disabled:opacity-60"
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              aria-label={`Delete ${endpoint.name}`}
-              aria-haspopup="dialog"
-              onClick={() => onDelete(endpoint)}
-              className="min-h-10 cursor-pointer rounded-lg border border-solid border-zinc-700 bg-zinc-950 px-3 font-sans text-sm font-medium text-rose-300 enabled:hover:bg-rose-500/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-rose-400 disabled:opacity-60"
-            >
-              Delete
-            </button>
-          </div>
+          <EndpointCheckHistory projectId={projectId} endpointId={endpoint.id} version={historyVersions[endpoint.id] ?? 0} />
         </li>
       ))}
     </ul>
