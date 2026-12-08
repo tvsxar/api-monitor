@@ -3,13 +3,6 @@ import type { EndpointAccessData } from '../types/endpointAccess.js';
 
 const prisma = getPrismaClient();
 
-export function findOwnedEndpoint(ownerId: string, projectId: string, endpointId: string) {
-  return prisma.endpoint.findUnique({
-    where: { id: endpointId, projectId, project: { ownerId } },
-    select: { id: true },
-  });
-}
-
 export function upsertEndpointAccess(endpointId: string, settings: EndpointAccessData) {
   const { type, keyLocation, keyName, loginPath, encryptedCredentials } = settings;
   const data = { type, keyLocation, keyName, loginPath, encryptedCredentials };

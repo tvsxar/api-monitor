@@ -1,10 +1,38 @@
 import { apiUrl } from '../config/apiUrl'
+import type { CheckResult, RunResult } from '../types/checkResult'
 import type { Endpoint, EndpointInput } from '../types/endpoint'
 import type { EndpointAccess, EndpointAccessInput } from '../types/endpointAccess'
 
 function endpointsUrl(projectId: string, endpointId?: string) {
   const url = `${apiUrl}/api/projects/${encodeURIComponent(projectId)}/endpoints`
   return endpointId ? `${url}/${encodeURIComponent(endpointId)}` : url
+}
+
+export async function runEndpoint(projectId: string, endpointId: string): Promise<RunResult> {
+  const res = await fetch(`${endpointsUrl(projectId, endpointId)}/run`, {
+    method: 'POST',
+    credentials: 'include',
+  })
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => null)
+    throw new Error(error?.message || 'Could not run the check. Try again.')
+  }
+
+  return res.json()
+}
+
+export async function fetchCheckHistory(projectId: string, endpointId: string): Promise<CheckResult[]> {
+  const res = await fetch(`${endpointsUrl(projectId, endpointId)}/checks`, {
+    credentials: 'include',
+  })
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => null)
+    throw new Error(error?.message || 'Could not load check history. Try again.')
+  }
+
+  return res.json()
 }
 
 export async function saveEndpoint(projectId: string, input: EndpointInput, editing: Endpoint | null): Promise<Endpoint> {
