@@ -40,26 +40,20 @@ export function findEndpointForRun(ownerId: string, projectId: string, endpointI
   });
 }
 
-export function findDueEndpoints(now: Date) {
+export function findDueEndpoints(now: Date, ownersAtLimit: string[]) {
   return prisma.endpoint.findMany({
-    where: { nextCheckAt: { lte: now }, access: null },
+    where: { nextCheckAt: { lte: now }, access: null, project: { ownerId: { notIn: ownersAtLimit } } },
     orderBy: [{ nextCheckAt: 'asc' }, { id: 'asc' }],
     take: 5,
-    select: checkFields,
+    select: { ...checkFields, project: { select: { baseUrl: true, ownerId: true } } },
   });
 }
 
-export async function scheduleNextCheck(endpointId: string, checkedAt: Date, scheduled: boolean) {
-  const updated = await prisma.$executeRaw`
-    UPDATE "endpoint"
-    SET "nextCheckAt" = ${checkedAt}::timestamp + "intervalSeconds" * INTERVAL '1 second'
-    WHERE "id" = ${endpointId}
-      AND (NOT ${scheduled} OR "nextCheckAt" <= ${checkedAt}::timestamp)
-      AND NOT EXISTS (
-        SELECT 1 FROM "endpoint_access" WHERE "endpointId" = ${endpointId}
-      )
-  `;
-  return updated === 1;
+export function findAvailableEndpoint(endpointId: string, checkedAt: Date, scheduled: boolean) {
+  return prisma.endpoint.findFirst({
+    where: { id: endpointId, access: null, nextCheckAt: scheduled ? { lte: checkedAt } : undefined },
+    select: { nextCheckAt: true },
+  });
 }
 
 export function createEndpointWithinLimit(
@@ -90,9 +84,19 @@ export function createEndpointWithinLimit(
 
 export async function updateEndpoint(ownerId: string, projectId: string, endpointId: string, data: EndpointSettings) {
   try {
-    return await prisma.endpoint.update({
-      where: { id: endpointId, projectId, project: { ownerId } },
-      data: pickSettings(data),
+    const where = { id: endpointId, projectId, project: { ownerId } };
+    const settings = pickSettings(data);
+    const { intervalSeconds } = settings;
+    if (intervalSeconds === undefined) {
+      return await prisma.endpoint.update({ where, data: settings });
+    }
+
+    return await prisma.$transaction(async (tx) => {
+      await tx.endpoint.updateMany({
+        where: { ...where, intervalSeconds: { not: intervalSeconds } },
+        data: { nextCheckAt: new Date(Date.now() + intervalSeconds * 1000) },
+      });
+      return tx.endpoint.update({ where, data: settings });
     });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') return null;
