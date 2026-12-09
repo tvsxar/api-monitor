@@ -14,7 +14,7 @@ export async function runEndpoint(ownerId: string, projectId: string, endpointId
   if (isEndpointChecking(endpointId)) throw new AppError(409, 'This endpoint is already being checked.');
   if (recentRuns.has(ownerId)) throw new AppError(429, 'Wait a few seconds before running another check.');
 
-  const check = checkEndpoint(endpoint);
+  const check = checkEndpoint(endpoint, 'manual');
   recentRuns.add(ownerId);
   setTimeout(() => recentRuns.delete(ownerId), cooldownMs).unref();
   return check;

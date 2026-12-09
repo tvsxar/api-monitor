@@ -11,7 +11,7 @@ export function isEndpointChecking(endpointId: string) {
   return activeChecks.has(endpointId);
 }
 
-export function checkEndpoint(endpoint: EndpointForCheck, scheduled = false) {
+export function checkEndpoint(endpoint: EndpointForCheck, mode: 'manual' | 'scheduled') {
   const { id, path, project } = endpoint;
   const projectUrl = URL.parse(project.baseUrl);
   const url = URL.parse(path, project.baseUrl);
@@ -23,7 +23,7 @@ export function checkEndpoint(endpoint: EndpointForCheck, scheduled = false) {
   if (activeChecks.size >= maxActiveChecks) throw new AppError(429, 'Too many checks are running. Try again shortly.');
 
   activeChecks.add(id);
-  return performCheck(endpoint, url, scheduled).finally(() => {
+  return performCheck(endpoint, url, mode === 'scheduled').finally(() => {
     activeChecks.delete(id);
   });
 }
@@ -31,7 +31,8 @@ export function checkEndpoint(endpoint: EndpointForCheck, scheduled = false) {
 async function performCheck(endpoint: EndpointForCheck, url: URL, scheduled: boolean) {
   const { id, timeoutMs, expectedStatus } = endpoint;
   const checkedAt = new Date();
-  if (!await scheduleNextCheck(id, checkedAt, scheduled)) {
+  const updated = await scheduleNextCheck(id, checkedAt, scheduled);
+  if (!updated) {
     throw new AppError(409, 'This endpoint is no longer available for this check.');
   }
   const result = await requestEndpoint(url, timeoutMs);
