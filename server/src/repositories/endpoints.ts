@@ -22,21 +22,44 @@ export function findOwnedEndpoint(ownerId: string, projectId: string, endpointId
   });
 }
 
-export async function findEndpointForRun(ownerId: string, projectId: string, endpointId: string) {
-  const endpoint = await prisma.endpoint.findUnique({
+const checkFields = {
+  id: true,
+  path: true,
+  timeoutMs: true,
+  expectedStatus: true,
+  project: { select: { baseUrl: true } },
+} as const;
+
+export function findEndpointForRun(ownerId: string, projectId: string, endpointId: string) {
+  return prisma.endpoint.findUnique({
     where: { id: endpointId, projectId, project: { ownerId } },
     select: {
-      path: true,
-      timeoutMs: true,
-      expectedStatus: true,
-      project: { select: { baseUrl: true } },
+      ...checkFields,
       access: { select: { type: true } },
     },
   });
-  if (!endpoint) return null;
+}
 
-  const { project, ...settings } = endpoint;
-  return { baseUrl: project.baseUrl, ...settings };
+export function findDueEndpoints(now: Date) {
+  return prisma.endpoint.findMany({
+    where: { nextCheckAt: { lte: now }, access: null },
+    orderBy: [{ nextCheckAt: 'asc' }, { id: 'asc' }],
+    take: 5,
+    select: checkFields,
+  });
+}
+
+export async function scheduleNextCheck(endpointId: string, checkedAt: Date, scheduled: boolean) {
+  const updated = await prisma.$executeRaw`
+    UPDATE "endpoint"
+    SET "nextCheckAt" = ${checkedAt}::timestamp + "intervalSeconds" * INTERVAL '1 second'
+    WHERE "id" = ${endpointId}
+      AND (NOT ${scheduled} OR "nextCheckAt" <= ${checkedAt}::timestamp)
+      AND NOT EXISTS (
+        SELECT 1 FROM "endpoint_access" WHERE "endpointId" = ${endpointId}
+      )
+  `;
+  return updated === 1;
 }
 
 export function createEndpointWithinLimit(
@@ -56,7 +79,11 @@ export function createEndpointWithinLimit(
     const count = await tx.endpoint.count({ where: { projectId } });
     if (count >= limit) return { outcome: 'limitReached' } as const;
 
-    const endpoint = await tx.endpoint.create({ data: { ...pickSettings(data), projectId } });
+    const intervalSeconds = data.intervalSeconds ?? 600;
+    const nextCheckAt = new Date(Date.now() + intervalSeconds * 1000);
+    const endpoint = await tx.endpoint.create({
+      data: { ...pickSettings(data), projectId, intervalSeconds, nextCheckAt },
+    });
     return { outcome: 'created', endpoint } as const;
   });
 }
