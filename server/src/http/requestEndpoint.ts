@@ -1,5 +1,5 @@
-import { get as getHttp } from 'node:http';
-import { get as getHttps } from 'node:https';
+import { request as requestHttp, type IncomingMessage, type RequestOptions } from 'node:http';
+import { request as requestHttps } from 'node:https';
 import { blockedAddress, isAllowedEndpointUrl, lookupPublicAddress } from './publicAddress.js';
 
 export async function requestEndpoint(url: URL, timeoutMs: number, headers?: Record<string, string>) {
@@ -9,7 +9,9 @@ export async function requestEndpoint(url: URL, timeoutMs: number, headers?: Rec
   const signal = AbortSignal.timeout(timeoutMs);
 
   try {
-    const status = await getStatus(url, signal, headers);
+    const response = await sendEndpointRequest(url, { signal, headers });
+    const status = response.statusCode;
+    response.destroy();
     if (!status) throw new Error('Missing HTTP status');
     return { status, durationMs: Math.round(performance.now() - start) };
   } catch (error) {
@@ -17,19 +19,18 @@ export async function requestEndpoint(url: URL, timeoutMs: number, headers?: Rec
   }
 }
 
-function getStatus(url: URL, signal: AbortSignal, headers?: Record<string, string>) {
-  const get = url.protocol === 'https:' ? getHttps : getHttp;
+export function sendEndpointRequest(url: URL, options: RequestOptions, body?: string) {
+  const request = url.protocol === 'https:' ? requestHttps : requestHttp;
 
-  return new Promise<number | undefined>((resolve, reject) => {
-    const req = get(url, { agent: false, lookup: lookupPublicAddress, signal, headers }, (res) => {
-      resolve(res.statusCode);
-      res.destroy();
-    });
-    req.once('upgrade', (res, socket) => {
-      resolve(res.statusCode);
+  return new Promise<IncomingMessage>((resolve, reject) => {
+    const req = request(url, { ...options, agent: false, lookup: lookupPublicAddress }, resolve);
+    req.once('upgrade', (response, socket) => {
       socket.destroy();
+      resolve(response);
     });
     req.once('error', reject);
+    req.once('close', () => reject(new Error('Endpoint connection closed.')));
+    req.end(body);
   });
 }
 

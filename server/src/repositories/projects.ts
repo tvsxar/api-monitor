@@ -1,6 +1,7 @@
 import { getPrismaClient } from '../database/db.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { ProjectData } from '../types/project.js';
+import { endpointAccessFields } from './endpointAccess.js';
 
 const prisma = getPrismaClient();
 const projectFields = { id: true, name: true, baseUrl: true, createdAt: true, updatedAt: true } as const;
@@ -31,7 +32,7 @@ export function findProjectWithEndpoints(ownerId: string, projectId: string) {
           createdAt: true,
           updatedAt: true,
           access: {
-            select: { type: true, keyLocation: true, keyName: true, loginPath: true },
+            select: endpointAccessFields,
           },
         },
       },

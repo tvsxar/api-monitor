@@ -9,7 +9,6 @@ const cooldownMs = 5_000;
 export async function runEndpoint(ownerId: string, projectId: string, endpointId: string) {
   const endpoint = await findEndpointForRun(ownerId, projectId, endpointId);
   if (!endpoint) throw new EndpointNotFoundError();
-  if (endpoint.access?.type === 'LOGIN') throw new AppError(409, 'Checks with login are not supported yet.');
 
   if (isEndpointChecking(endpointId)) throw new AppError(409, 'This endpoint is already being checked.');
   if (recentRuns.has(ownerId)) throw new AppError(429, 'Wait a few seconds before running another check.');

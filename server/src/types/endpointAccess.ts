@@ -1,13 +1,15 @@
-import type { EndpointAccessType, EndpointKeyLocation } from '../generated/prisma/client.js';
+import type { EndpointAccessType, EndpointKeyLocation, EndpointLoginSessionType } from '../generated/prisma/client.js';
+import type { z } from 'zod';
+import type { endpointAccessInput } from '../validation/endpointAccess.js';
 
 export type EndpointAccessData = {
   type: EndpointAccessType;
   keyLocation: EndpointKeyLocation | null;
   keyName: string | null;
   loginPath: string | null;
+  loginSessionType?: EndpointLoginSessionType | null;
+  loginTokenField?: string | null;
   encryptedCredentials: string;
 };
 
-export type EndpointAccessInput =
-  | { type: 'API_KEY'; keyLocation: EndpointKeyLocation; keyName: string; key: string }
-  | { type: 'LOGIN'; loginPath: string; email: string; password: string };
+export type EndpointAccessInput = z.infer<typeof endpointAccessInput>;

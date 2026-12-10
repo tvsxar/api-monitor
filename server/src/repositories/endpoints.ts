@@ -47,6 +47,10 @@ export function findDueEndpoints(now: Date, ownersAtLimit: string[]) {
       OR: [
         { access: null },
         { access: { type: 'API_KEY' }, project: { baseUrl: { startsWith: 'https://' } } },
+        {
+          access: { type: 'LOGIN', loginSessionType: { not: null } },
+          project: { baseUrl: { startsWith: 'https://' } },
+        },
       ],
       project: { ownerId: { notIn: ownersAtLimit } },
     },

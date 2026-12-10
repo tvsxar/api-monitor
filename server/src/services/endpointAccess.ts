@@ -13,6 +13,8 @@ export async function saveEndpointAccess(ownerId: string, projectId: string, end
       keyLocation: input.keyLocation,
       keyName: input.keyName,
       loginPath: null,
+      loginSessionType: null,
+      loginTokenField: null,
       encryptedCredentials: encryptEndpointCredentials({ key: input.key }),
     });
   }
@@ -22,6 +24,8 @@ export async function saveEndpointAccess(ownerId: string, projectId: string, end
     keyLocation: null,
     keyName: null,
     loginPath: input.loginPath,
+    loginSessionType: input.loginSessionType,
+    loginTokenField: input.loginSessionType === 'COOKIE' ? null : input.loginTokenField,
     encryptedCredentials: encryptEndpointCredentials({ email: input.email, password: input.password }),
   });
 }

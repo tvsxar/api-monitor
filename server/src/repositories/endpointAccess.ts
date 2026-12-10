@@ -3,15 +3,21 @@ import type { EndpointAccessData } from '../types/endpointAccess.js';
 
 const prisma = getPrismaClient();
 
-export function upsertEndpointAccess(endpointId: string, settings: EndpointAccessData) {
-  const { type, keyLocation, keyName, loginPath, encryptedCredentials } = settings;
-  const data = { type, keyLocation, keyName, loginPath, encryptedCredentials };
+export const endpointAccessFields = {
+  type: true,
+  keyLocation: true,
+  keyName: true,
+  loginPath: true,
+  loginSessionType: true,
+  loginTokenField: true,
+} as const;
 
+export function upsertEndpointAccess(endpointId: string, settings: EndpointAccessData) {
   return prisma.endpointAccess.upsert({
     where: { endpointId },
-    create: { endpointId, ...data },
-    update: data,
-    select: { type: true, keyLocation: true, keyName: true, loginPath: true },
+    create: { ...settings, endpointId },
+    update: settings,
+    select: endpointAccessFields,
   });
 }
 
