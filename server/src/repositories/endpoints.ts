@@ -35,14 +35,21 @@ export function findEndpointForRun(ownerId: string, projectId: string, endpointI
     where: { id: endpointId, projectId, project: { ownerId } },
     select: {
       ...checkFields,
-      access: { select: { type: true } },
+      access: true,
     },
   });
 }
 
 export function findDueEndpoints(now: Date, ownersAtLimit: string[]) {
   return prisma.endpoint.findMany({
-    where: { nextCheckAt: { lte: now }, access: null, project: { ownerId: { notIn: ownersAtLimit } } },
+    where: {
+      nextCheckAt: { lte: now },
+      OR: [
+        { access: null },
+        { access: { type: 'API_KEY' }, project: { baseUrl: { startsWith: 'https://' } } },
+      ],
+      project: { ownerId: { notIn: ownersAtLimit } },
+    },
     orderBy: [{ nextCheckAt: 'asc' }, { id: 'asc' }],
     take: 5,
     select: { ...checkFields, project: { select: { baseUrl: true, ownerId: true } } },
@@ -51,8 +58,8 @@ export function findDueEndpoints(now: Date, ownersAtLimit: string[]) {
 
 export function findAvailableEndpoint(endpointId: string, checkedAt: Date, scheduled: boolean) {
   return prisma.endpoint.findFirst({
-    where: { id: endpointId, access: null, nextCheckAt: scheduled ? { lte: checkedAt } : undefined },
-    select: { nextCheckAt: true },
+    where: { id: endpointId, nextCheckAt: scheduled ? { lte: checkedAt } : undefined },
+    select: { nextCheckAt: true, access: true },
   });
 }
 
