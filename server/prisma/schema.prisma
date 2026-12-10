@@ -130,13 +130,20 @@ enum EndpointKeyLocation {
   QUERY
 }
 
+enum EndpointLoginSessionType {
+  COOKIE
+  TOKEN
+}
+
 model EndpointAccess {
-  endpointId           String               @id
-  endpoint             Endpoint             @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  endpointId           String                    @id
+  endpoint             Endpoint                  @relation(fields: [endpointId], references: [id], onDelete: Cascade)
   type                 EndpointAccessType
   keyLocation          EndpointKeyLocation?
   keyName              String?
   loginPath            String?
+  loginSessionType     EndpointLoginSessionType?
+  loginTokenField      String?
   encryptedCredentials String
 
   @@map("endpoint_access")
