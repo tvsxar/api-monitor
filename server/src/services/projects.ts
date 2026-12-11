@@ -21,7 +21,16 @@ export function listProjects(ownerId: string) {
 export async function getProject(ownerId: string, projectId: string) {
   const project = await findProjectWithEndpoints(ownerId, projectId);
   if (!project) throw new ProjectNotFoundError();
-  return project;
+  return {
+    ...project,
+    endpoints: project.endpoints.map(({ checkResults, ...endpoint }) => {
+      const [lastCheck] = checkResults;
+      return {
+        ...endpoint,
+        lastCheckPassed: lastCheck ? lastCheck.actualStatus === lastCheck.expectedStatus : null,
+      };
+    }),
+  };
 }
 
 export async function createProject(ownerId: string, data: ProjectData) {

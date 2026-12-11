@@ -82,7 +82,13 @@ function ProjectDetailsView({ projectId }: { projectId: string }) {
     setRunningEndpointId(endpointId)
     setRunError(null)
     try {
-      await runEndpoint(projectId, endpointId)
+      const result = await runEndpoint(projectId, endpointId)
+      setProject((current) => current && {
+        ...current,
+        endpoints: current.endpoints.map((endpoint) => endpoint.id === endpointId
+          ? { ...endpoint, lastCheckPassed: result.passed }
+          : endpoint),
+      })
       setHistoryVersions((current) => ({ ...current, [endpointId]: (current[endpointId] ?? 0) + 1 }))
     } catch (err) {
       setRunError({
@@ -133,7 +139,9 @@ function ProjectDetailsView({ projectId }: { projectId: string }) {
       setProject((current) => current && {
         ...current,
         endpoints: editing
-          ? current.endpoints.map((endpoint) => endpoint.id === saved.id ? saved : endpoint)
+          ? current.endpoints.map((endpoint) => endpoint.id === saved.id
+            ? { ...saved, lastCheckPassed: endpoint.lastCheckPassed }
+            : endpoint)
           : [saved, ...current.endpoints],
       })
       setFormOpen(false)
@@ -170,6 +178,7 @@ function ProjectDetailsView({ projectId }: { projectId: string }) {
                 </button>
               </div>
               <EndpointList
+                baseUrl={project.baseUrl}
                 endpoints={project.endpoints}
                 projectId={projectId}
                 historyVersions={historyVersions}

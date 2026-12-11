@@ -34,6 +34,11 @@ export function findProjectWithEndpoints(ownerId: string, projectId: string) {
           access: {
             select: endpointAccessFields,
           },
+          checkResults: {
+            orderBy: [{ checkedAt: 'desc' }, { id: 'desc' }],
+            take: 1,
+            select: { actualStatus: true, expectedStatus: true },
+          },
         },
       },
     },

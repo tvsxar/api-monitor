@@ -49,7 +49,7 @@ export async function saveEndpoint(projectId: string, input: EndpointInput, edit
   }
 
   const endpoint = await res.json()
-  return { ...endpoint, access: editing?.access ?? null }
+  return { ...endpoint, access: editing?.access ?? null, lastCheckPassed: editing?.lastCheckPassed ?? null }
 }
 
 export async function deleteEndpoint(projectId: string, endpointId: string) {

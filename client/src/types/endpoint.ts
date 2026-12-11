@@ -8,6 +8,7 @@ export type Endpoint = {
   timeoutMs: number
   expectedStatus: number
   access: EndpointAccess | null
+  lastCheckPassed: boolean | null
 }
 
 export type EndpointInput = {
