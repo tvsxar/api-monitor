@@ -22,21 +22,49 @@ export function findOwnedEndpoint(ownerId: string, projectId: string, endpointId
   });
 }
 
-export async function findEndpointForRun(ownerId: string, projectId: string, endpointId: string) {
-  const endpoint = await prisma.endpoint.findUnique({
+const checkFields = {
+  id: true,
+  path: true,
+  timeoutMs: true,
+  expectedStatus: true,
+  project: { select: { baseUrl: true } },
+} as const;
+
+export function findEndpointForRun(ownerId: string, projectId: string, endpointId: string) {
+  return prisma.endpoint.findUnique({
     where: { id: endpointId, projectId, project: { ownerId } },
     select: {
-      path: true,
-      timeoutMs: true,
-      expectedStatus: true,
-      project: { select: { baseUrl: true } },
-      access: { select: { type: true } },
+      ...checkFields,
+      access: true,
     },
   });
-  if (!endpoint) return null;
+}
 
-  const { project, ...settings } = endpoint;
-  return { baseUrl: project.baseUrl, ...settings };
+export function findDueEndpoints(now: Date, ownersAtLimit: string[]) {
+  return prisma.endpoint.findMany({
+    where: {
+      nextCheckAt: { lte: now },
+      OR: [
+        { access: null },
+        { access: { type: 'API_KEY' }, project: { baseUrl: { startsWith: 'https://' } } },
+        {
+          access: { type: 'LOGIN', loginSessionType: { not: null } },
+          project: { baseUrl: { startsWith: 'https://' } },
+        },
+      ],
+      project: { ownerId: { notIn: ownersAtLimit } },
+    },
+    orderBy: [{ nextCheckAt: 'asc' }, { id: 'asc' }],
+    take: 5,
+    select: { ...checkFields, project: { select: { baseUrl: true, ownerId: true } } },
+  });
+}
+
+export function findAvailableEndpoint(endpointId: string, checkedAt: Date, scheduled: boolean) {
+  return prisma.endpoint.findFirst({
+    where: { id: endpointId, nextCheckAt: scheduled ? { lte: checkedAt } : undefined },
+    select: { nextCheckAt: true, access: true },
+  });
 }
 
 export function createEndpointWithinLimit(
@@ -56,16 +84,30 @@ export function createEndpointWithinLimit(
     const count = await tx.endpoint.count({ where: { projectId } });
     if (count >= limit) return { outcome: 'limitReached' } as const;
 
-    const endpoint = await tx.endpoint.create({ data: { ...pickSettings(data), projectId } });
+    const intervalSeconds = data.intervalSeconds ?? 600;
+    const nextCheckAt = new Date(Date.now() + intervalSeconds * 1000);
+    const endpoint = await tx.endpoint.create({
+      data: { ...pickSettings(data), projectId, intervalSeconds, nextCheckAt },
+    });
     return { outcome: 'created', endpoint } as const;
   });
 }
 
 export async function updateEndpoint(ownerId: string, projectId: string, endpointId: string, data: EndpointSettings) {
   try {
-    return await prisma.endpoint.update({
-      where: { id: endpointId, projectId, project: { ownerId } },
-      data: pickSettings(data),
+    const where = { id: endpointId, projectId, project: { ownerId } };
+    const settings = pickSettings(data);
+    const { intervalSeconds } = settings;
+    if (intervalSeconds === undefined) {
+      return await prisma.endpoint.update({ where, data: settings });
+    }
+
+    return await prisma.$transaction(async (tx) => {
+      await tx.endpoint.updateMany({
+        where: { ...where, intervalSeconds: { not: intervalSeconds } },
+        data: { nextCheckAt: new Date(Date.now() + intervalSeconds * 1000) },
+      });
+      return tx.endpoint.update({ where, data: settings });
     });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') return null;

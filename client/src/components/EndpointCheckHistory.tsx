@@ -11,6 +11,7 @@ type EndpointCheckHistoryProps = {
 const checkTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
 
 const checkErrors: Record<string, string> = {
+  login_failed: 'Could not sign in',
   timeout: 'Request timed out',
   network_error: 'Connection failed',
   blocked_destination: 'Destination blocked',

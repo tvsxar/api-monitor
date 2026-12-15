@@ -19,6 +19,11 @@ const loginInput = z.strictObject({
   loginPath: endpointPath,
   email: z.string().trim().max(254).pipe(z.email()),
   password: z.string().min(1).max(1024),
-});
+  loginSessionType: z.enum(['COOKIE', 'TOKEN']).optional(),
+  loginTokenField: z.string().trim().min(1).max(100).optional(),
+}).refine(({ loginSessionType, loginTokenField }) => {
+  if (loginSessionType === 'TOKEN') return loginTokenField !== undefined;
+  return loginTokenField === undefined;
+}, { path: ['loginTokenField'], message: 'Enter a token field only when using token login.' });
 
 export const endpointAccessInput = z.discriminatedUnion('type', [apiKeyInput, loginInput]);

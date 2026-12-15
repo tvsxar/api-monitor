@@ -3,8 +3,15 @@ import type { NewCheckResult } from '../types/checkResult.js';
 
 const prisma = getPrismaClient();
 
-export function createCheckResult(data: NewCheckResult) {
-  return prisma.checkResult.create({ data });
+export function saveCheckResult(data: NewCheckResult, previousNextCheckAt: Date) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`
+      UPDATE "endpoint"
+      SET "nextCheckAt" = ${data.checkedAt}::timestamp + "intervalSeconds" * INTERVAL '1 second'
+      WHERE "id" = ${data.endpointId} AND "nextCheckAt" = ${previousNextCheckAt}::timestamp
+    `;
+    return tx.checkResult.create({ data });
+  });
 }
 
 export function listCheckResults(ownerId: string, projectId: string, endpointId: string, limit: number) {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { saveEndpointAccess } from '../api/endpoints'
 import type { Endpoint } from '../types/endpoint'
-import type { EndpointAccess, EndpointAccessInput, KeyLocation } from '../types/endpointAccess'
+import type { EndpointAccess, EndpointAccessInput, KeyLocation, LoginSessionType } from '../types/endpointAccess'
 
 type EndpointAccessDialogProps = {
   projectId: string
@@ -20,6 +20,7 @@ export function EndpointAccessDialog({ projectId, endpoint, onSave, onClose }: E
   const [mode, setMode] = useState(endpoint.access?.type ?? 'NONE')
   const [keyLocation, setKeyLocation] = useState<KeyLocation>(endpoint.access?.keyLocation ?? 'HEADER')
   const [loginPath, setLoginPath] = useState(endpoint.access?.loginPath ?? '')
+  const [loginSessionType, setLoginSessionType] = useState<LoginSessionType | ''>(endpoint.access?.loginSessionType ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -54,11 +55,14 @@ export function EndpointAccessDialog({ projectId, endpoint, onSave, onClose }: E
         key: field('key'),
       }
     } else if (mode === 'LOGIN') {
+      if (!loginSessionType) return
       input = {
         type: mode,
         loginPath,
         email: field('email'),
         password: field('password'),
+        loginSessionType,
+        loginTokenField: loginSessionType === 'TOKEN' ? field('loginTokenField').trim() : undefined,
       }
     }
 
@@ -144,6 +148,31 @@ export function EndpointAccessDialog({ projectId, endpoint, onSave, onClose }: E
               <button type="button" className="cursor-pointer rounded-sm border-0 bg-transparent p-0 text-sm text-green-300 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-green-400" onClick={() => setLoginPath(betterAuthPath)}>
                 Use Better Auth path
               </button>
+              <label className={labelClass}>
+                Sign-in response
+                <span className={selectWrapperClass}>
+                  <select className={selectClass} value={loginSessionType} required onChange={(event) => {
+                    setLoginSessionType(event.target.value === 'TOKEN' ? 'TOKEN' : 'COOKIE')
+                  }}>
+                    <option value="" disabled>Choose cookie or token</option>
+                    <option value="COOKIE">Session cookie</option>
+                    <option value="TOKEN">Bearer token</option>
+                  </select>
+                </span>
+              </label>
+              {loginSessionType === 'TOKEN' && (
+                <label className={labelClass}>
+                  Token field in JSON
+                  <input
+                    className={fieldClass}
+                    name="loginTokenField"
+                    defaultValue={endpoint.access?.loginTokenField ?? ''}
+                    placeholder="accessToken"
+                    maxLength={100}
+                    required
+                  />
+                </label>
+              )}
               <label className={labelClass}>
                 Test account email
                 <input className={fieldClass} name="email" type="email" maxLength={254} required />
