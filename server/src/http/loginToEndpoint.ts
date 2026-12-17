@@ -1,9 +1,8 @@
 import type { IncomingMessage } from 'node:http';
 import { CookieJar } from 'tough-cookie';
+import type { LoginSession } from '../types/endpointAccess.js';
 import { blockedAddress, isAllowedEndpointUrl } from './publicAddress.js';
 import { sendEndpointRequest } from './requestEndpoint.js';
-
-type LoginSession = { type: 'COOKIE' | 'TOKEN'; tokenField: string | null };
 
 export async function loginToEndpoint(
   loginUrl: URL,
