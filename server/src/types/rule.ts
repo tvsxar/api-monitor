@@ -1,17 +1,8 @@
-import type { FieldPath } from './responseAnalysis.js';
+import type { z } from 'zod';
+import type { ruleInput } from '../validation/rule.js';
 
-export type TypeRule = {
-  path: FieldPath;
-  operator: 'type';
-  expectedValue: string;
-};
+export type RuleSuggestion = z.infer<typeof ruleInput>;
 
-export type RuleSuggestion = TypeRule | {
-  path: FieldPath;
-  operator: 'length_gt';
-  expectedValue: number;
-} | {
-  path: FieldPath;
-  operator: 'equals';
-  expectedValue: boolean;
+export type FailedRule = RuleSuggestion & {
+  reason?: 'response_json_unavailable';
 };

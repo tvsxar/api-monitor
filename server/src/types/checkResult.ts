@@ -1,3 +1,5 @@
+import type { FailedRule } from './rule.js';
+
 export type NewCheckResult = {
   endpointId: string;
   checkedAt: Date;
@@ -5,4 +7,5 @@ export type NewCheckResult = {
   expectedStatus: number;
   actualStatus: number | null;
   error: string | null;
+  failedRules?: FailedRule[];
 };
