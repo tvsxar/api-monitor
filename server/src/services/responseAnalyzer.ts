@@ -1,4 +1,8 @@
+import { AppError } from '../errors/appError.js';
 import type { AnalyzedField, FieldPath, ResponseAnalysis } from '../types/responseAnalysis.js';
+
+const maxPathDepth = 32;
+const maxFields = 500;
 
 export function getType(value: unknown) {
   if (value === null) return 'null';
@@ -6,13 +10,15 @@ export function getType(value: unknown) {
   return typeof value;
 }
 
-export function analyzeResponse(response: Record<string, unknown>): ResponseAnalysis {
+export function analyzeResponse(response: unknown): ResponseAnalysis {
   const fields = new Map<string, AnalyzedField>();
 
   function recordValue(value: unknown, path: FieldPath) {
     const type = getType(value);
     const key = JSON.stringify(path);
-    const field: AnalyzedField = fields.get(key) ?? { path, types: [] };
+    const existing = fields.get(key);
+    if (!existing && fields.size >= maxFields) throw new AppError(422, 'The endpoint JSON has too many fields.');
+    const field: AnalyzedField = existing ?? { path, types: [] };
     if (!field.types.includes(type)) field.types.push(type);
     if (value === true) field.sawTrue = true;
     fields.set(key, field);
@@ -20,6 +26,7 @@ export function analyzeResponse(response: Record<string, unknown>): ResponseAnal
   }
 
   function visit(value: unknown, path: FieldPath) {
+    if (path.length > maxPathDepth) throw new AppError(422, 'The endpoint JSON is nested too deeply.');
     const field = recordValue(value, path);
 
     if (Array.isArray(value)) {
@@ -37,8 +44,12 @@ export function analyzeResponse(response: Record<string, unknown>): ResponseAnal
     }
   }
 
-  for (const [field, value] of Object.entries(response)) {
-    visit(value, [field]);
+  if (response !== null && typeof response === 'object' && !Array.isArray(response)) {
+    for (const [field, value] of Object.entries(response)) {
+      visit(value, [field]);
+    }
+  } else {
+    visit(response, []);
   }
 
   return [...fields.values()];
