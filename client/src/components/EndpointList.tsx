@@ -12,10 +12,12 @@ type EndpointListProps = {
   onEdit: (endpoint: Endpoint) => void
   onDelete: (endpoint: Endpoint) => void
   onConfigureAccess: (endpoint: Endpoint) => void
+  onOpenRules: (endpoint: Endpoint) => void
 }
 
 export function EndpointList({
   endpoints, projectId, baseUrl, historyVersions, runningEndpointId, runError, onRun, onEdit, onDelete, onConfigureAccess,
+  onOpenRules,
 }: EndpointListProps) {
   if (endpoints.length === 0) {
     return <p className="m-0 rounded-xl border border-dashed border-zinc-700 bg-zinc-900 p-6 text-zinc-400">No endpoints yet.</p>
@@ -84,6 +86,7 @@ export function EndpointList({
                   <div className="absolute right-0 z-10 mt-2 grid w-44 gap-1 rounded-lg border border-solid border-zinc-700 bg-zinc-950 p-1 shadow-xl">
                     {[
                       { label: 'Edit', action: onEdit },
+                      { label: 'Rules', action: onOpenRules },
                       { label: 'Configure access', action: onConfigureAccess },
                       { label: 'Delete', action: onDelete },
                     ].map(({ label, action }) => (
