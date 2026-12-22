@@ -23,6 +23,16 @@ export async function fetchEndpointRules(
   return res.json()
 }
 
+export async function suggestEndpointRules(projectId: string, endpointId: string): Promise<RuleSuggestion[]> {
+  const res = await fetch(`${rulesUrl(projectId, endpointId)}/suggestions`, {
+    method: 'POST',
+    credentials: 'include',
+  })
+  await checkResponse(res, 'Could not suggest rules. Try again.')
+  const { suggestions } = await res.json()
+  return suggestions
+}
+
 export async function saveEndpointRule(
   projectId: string,
   endpointId: string,
