@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { deleteEndpointRule, fetchEndpointRules, saveEndpointRule, suggestEndpointRules, updateEndpointRule } from '../api/endpointRules'
+import { formatRuleCondition, formatRulePath } from '../lib/formatRule'
 import type { Endpoint } from '../types/endpoint'
 import type { EndpointRule, RulePatch, RuleSuggestion } from '../types/rule'
 
@@ -9,11 +10,6 @@ type EndpointRulesDialogProps = {
   onClose: () => void
 }
 
-const ruleLabels = {
-  type: 'Type is',
-  equals: 'Equals',
-  length_gt: 'Length is greater than',
-}
 const actionClass = 'min-h-9 rounded-lg border border-zinc-700 px-3 text-sm enabled:cursor-pointer enabled:hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-green-400 disabled:opacity-50'
 const fieldClass = 'min-h-10 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-100 focus-visible:outline-2 focus-visible:outline-green-400'
 const jsonTypes = ['string', 'number', 'boolean', 'object', 'array', 'null']
@@ -157,8 +153,8 @@ export function EndpointRulesDialog({ projectId, endpoint, onClose }: EndpointRu
               <li key={rule.id} className="px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <code className="font-mono wrap-anywhere text-green-300">{formatPath(rule.path)}</code>
-                    <p className="m-0 mt-1 wrap-anywhere text-zinc-300">{ruleLabels[rule.operator]} {String(rule.expectedValue)}</p>
+                    <code className="font-mono wrap-anywhere text-green-300">{formatRulePath(rule.path)}</code>
+                    <p className="m-0 mt-1 wrap-anywhere text-zinc-300">{formatRuleCondition(rule)}</p>
                   </div>
                   {action?.ruleId !== rule.id && (
                     <div className="flex gap-2">
@@ -215,8 +211,8 @@ export function EndpointRulesDialog({ projectId, endpoint, onClose }: EndpointRu
                     className="mt-0.5 size-4 shrink-0 accent-green-400"
                   />
                   <span className="min-w-0 wrap-anywhere">
-                    <code className="block font-mono text-green-300">{formatPath(rule.path)}</code>
-                    <span className="mt-1 block text-zinc-300">{ruleLabels[rule.operator]} {String(rule.expectedValue)}</span>
+                    <code className="block font-mono text-green-300">{formatRulePath(rule.path)}</code>
+                    <span className="mt-1 block text-zinc-300">{formatRuleCondition(rule)}</span>
                   </span>
                 </label>
               </li>
@@ -317,14 +313,4 @@ function EditRuleForm({ rule, pending, onCancel, onSave }: EditRuleFormProps) {
       </fieldset>
     </form>
   )
-}
-
-function formatPath(path: EndpointRule['path']) {
-  let label = ''
-  for (const part of path) {
-    if (part === null) label += '[*]'
-    else if (/^[a-zA-Z_$][\w$]*$/.test(part)) label += label ? `.${part}` : part
-    else label += `[${JSON.stringify(part)}]`
-  }
-  return label || 'Response body'
 }
