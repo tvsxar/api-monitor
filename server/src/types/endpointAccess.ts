@@ -13,3 +13,8 @@ export type EndpointAccessData = {
 };
 
 export type EndpointAccessInput = z.infer<typeof endpointAccessInput>;
+
+export type LoginSession = {
+  type: EndpointLoginSessionType;
+  tokenField: string | null;
+};

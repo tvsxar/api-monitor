@@ -37,7 +37,7 @@ export function findProjectWithEndpoints(ownerId: string, projectId: string) {
           checkResults: {
             orderBy: [{ checkedAt: 'desc' }, { id: 'desc' }],
             take: 1,
-            select: { actualStatus: true, expectedStatus: true },
+            select: { actualStatus: true, expectedStatus: true, failedRules: true },
           },
         },
       },

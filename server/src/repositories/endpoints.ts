@@ -63,7 +63,11 @@ export function findDueEndpoints(now: Date, ownersAtLimit: string[]) {
 export function findAvailableEndpoint(endpointId: string, checkedAt: Date, scheduled: boolean) {
   return prisma.endpoint.findFirst({
     where: { id: endpointId, nextCheckAt: scheduled ? { lte: checkedAt } : undefined },
-    select: { nextCheckAt: true, access: true },
+    select: {
+      nextCheckAt: true,
+      access: true,
+      rules: { select: { path: true, operator: true, expectedValue: true }, orderBy: { id: 'asc' } },
+    },
   });
 }
 

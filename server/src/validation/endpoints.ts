@@ -5,6 +5,10 @@ export const endpointParams = projectParams.extend({
   endpointId: z.uuid('Invalid endpoint ID.'),
 });
 
+export const endpointRuleParams = endpointParams.extend({
+  ruleId: z.uuid('Invalid rule ID.'),
+});
+
 export const endpointPath = z.string()
   .max(2048, 'Use at most 2048 characters for the endpoint path.')
   .regex(/^\/(?!\/)[^\s\\#\x00-\x1f\x7f]*$/, 'Enter a path on the project host, such as /api/health.');
