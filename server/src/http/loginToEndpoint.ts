@@ -1,9 +1,8 @@
 import type { IncomingMessage } from 'node:http';
 import { CookieJar } from 'tough-cookie';
+import type { LoginSession } from '../types/endpointAccess.js';
 import { blockedAddress, isAllowedEndpointUrl } from './publicAddress.js';
-import { sendEndpointRequest } from './requestEndpoint.js';
-
-type LoginSession = { type: 'COOKIE' | 'TOKEN'; tokenField: string | null };
+import { readResponseJson, sendEndpointRequest } from './requestEndpoint.js';
 
 export async function loginToEndpoint(
   loginUrl: URL,
@@ -51,15 +50,7 @@ export async function loginToEndpoint(
 }
 
 async function readLoginToken(response: IncomingMessage, field: string) {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of response) {
-    size += chunk.length;
-    if (size > 64 * 1024) return;
-    chunks.push(chunk);
-  }
-
-  const data: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  const data = await readResponseJson(response, 64 * 1024);
   if (!data || typeof data !== 'object' || !Object.hasOwn(data, field)) return;
 
   const token = (data as Record<string, unknown>)[field];

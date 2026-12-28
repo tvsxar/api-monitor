@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchCheckHistory } from '../api/endpoints'
+import { formatRuleCondition, formatRulePath } from '../lib/formatRule'
 import type { CheckResult } from '../types/checkResult'
 
 type EndpointCheckHistoryProps = {
@@ -82,20 +83,38 @@ export function EndpointCheckHistory({ projectId, endpointId, version }: Endpoin
         {!loading && checks.length > 0 && (
           <ol className="m-0 max-h-80 list-none divide-y divide-zinc-800 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-950 p-0">
             {checks.map((check) => (
-              <li key={check.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className={`rounded px-2 py-0.5 text-xs font-medium ${check.passed ? 'bg-green-400/10 text-green-300' : 'bg-rose-400/10 text-rose-300'}`}>
-                    {check.passed ? 'Passed' : 'Failed'}
-                  </span>
-                  <span className="text-sm text-zinc-200">
-                    {check.actualStatus === null ? checkErrors[check.error ?? ''] ?? 'No response' : `HTTP ${check.actualStatus}`}
-                    {!check.passed && ` · expected ${check.expectedStatus}`}
-                  </span>
+              <li key={check.id} className="px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className={`rounded px-2 py-0.5 text-xs font-medium ${check.passed ? 'bg-green-400/10 text-green-300' : 'bg-rose-400/10 text-rose-300'}`}>
+                      {check.passed ? 'Passed' : 'Failed'}
+                    </span>
+                    <span className="text-sm text-zinc-200">
+                      {check.actualStatus === null ? checkErrors[check.error ?? ''] ?? 'No response' : `HTTP ${check.actualStatus}`}
+                      {check.actualStatus !== check.expectedStatus && ` · expected ${check.expectedStatus}`}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 text-xs text-zinc-400">
+                    <span>{check.durationMs} ms</span>
+                    <time dateTime={check.checkedAt}>{checkTime.format(new Date(check.checkedAt))}</time>
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-x-3 text-xs text-zinc-400">
-                  <span>{check.durationMs} ms</span>
-                  <time dateTime={check.checkedAt}>{checkTime.format(new Date(check.checkedAt))}</time>
-                </div>
+                {check.failedRules.length > 0 && (
+                  <div className="mt-2 border-l-2 border-rose-400/40 pl-3 text-sm">
+                    <p className="m-0 font-medium text-rose-300">Failed rules</p>
+                    {check.failedRules.some((rule) => rule.reason === 'response_json_unavailable') && (
+                      <p className="m-0 mt-1 text-zinc-400">Could not check these rules because the response did not contain readable JSON.</p>
+                    )}
+                    <ul className="m-0 mt-1 list-none space-y-1 p-0 text-zinc-300">
+                      {check.failedRules.map((rule, index) => (
+                        <li key={index} className="wrap-anywhere">
+                          <code className="font-mono text-zinc-100">{formatRulePath(rule.path)}</code>
+                          {' · '}{formatRuleCondition(rule)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </li>
             ))}
           </ol>

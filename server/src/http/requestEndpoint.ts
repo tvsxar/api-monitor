@@ -2,20 +2,47 @@ import { request as requestHttp, type IncomingMessage, type RequestOptions } fro
 import { request as requestHttps } from 'node:https';
 import { blockedAddress, isAllowedEndpointUrl, lookupPublicAddress } from './publicAddress.js';
 
-export async function requestEndpoint(url: URL, timeoutMs: number, headers?: Record<string, string>) {
+const maxCheckBodyBytes = 256 * 1024;
+
+export async function requestEndpoint(
+  url: URL,
+  timeoutMs: number,
+  headers?: Record<string, string>,
+  readJson = false,
+) {
   if (!isAllowedEndpointUrl(url)) return { error: 'blocked_destination', durationMs: 0 } as const;
 
   const start = performance.now();
   const signal = AbortSignal.timeout(timeoutMs);
 
+  let response: IncomingMessage | undefined;
   try {
-    const response = await sendEndpointRequest(url, { signal, headers });
+    response = await sendEndpointRequest(url, { signal, headers });
     const status = response.statusCode;
-    response.destroy();
     if (!status) throw new Error('Missing HTTP status');
-    return { status, durationMs: Math.round(performance.now() - start) };
+    const durationMs = Math.round(performance.now() - start);
+    const json = readJson && status >= 200 ? await readResponseJson(response, maxCheckBodyBytes) : undefined;
+    return { status, durationMs, json };
   } catch (error) {
     return { error: requestError(error, signal), durationMs: Math.round(performance.now() - start) };
+  } finally {
+    response?.destroy();
+  }
+}
+
+export async function readResponseJson(response: IncomingMessage, maxBytes: number): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of response) {
+    size += chunk.length;
+    if (size > maxBytes) return;
+    chunks.push(chunk);
+  }
+
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    return undefined;
   }
 }
 

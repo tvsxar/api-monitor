@@ -6,6 +6,7 @@ import { DeleteEndpointDialog } from '../components/DeleteEndpointDialog'
 import { EndpointAccessDialog } from '../components/EndpointAccessDialog'
 import { EndpointForm } from '../components/EndpointForm'
 import { EndpointList } from '../components/EndpointList'
+import { EndpointRulesDialog } from '../components/EndpointRulesDialog'
 import { ProjectFooter } from '../components/ProjectFooter'
 import { ProjectSidebar } from '../components/ProjectSidebar'
 import type { ProjectDetails } from '../types/project'
@@ -22,6 +23,7 @@ export function ProjectDetailsPage() {
 function ProjectDetailsView({ projectId }: { projectId: string }) {
   const [project, setProject] = useState<ProjectDetails | null>(null)
   const [endpointForAccess, setEndpointForAccess] = useState<Endpoint | null>(null)
+  const [endpointForRules, setEndpointForRules] = useState<Endpoint | null>(null)
   const [error, setError] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Endpoint | null>(null)
@@ -188,6 +190,7 @@ function ProjectDetailsView({ projectId }: { projectId: string }) {
                 onEdit={openEndpointForm}
                 onDelete={openDeleteDialog}
                 onConfigureAccess={setEndpointForAccess}
+                onOpenRules={setEndpointForRules}
               />
             </>
           ) : (
@@ -196,6 +199,14 @@ function ProjectDetailsView({ projectId }: { projectId: string }) {
         </section>
       </div>
       <ProjectFooter />
+      {endpointForRules && (
+        <EndpointRulesDialog
+          key={endpointForRules.id}
+          projectId={projectId}
+          endpoint={endpointForRules}
+          onClose={() => setEndpointForRules(null)}
+        />
+      )}
       {endpointForAccess && (
         <EndpointAccessDialog
           projectId={projectId}

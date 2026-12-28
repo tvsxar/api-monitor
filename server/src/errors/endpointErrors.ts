@@ -11,3 +11,9 @@ export class EndpointNotFoundError extends AppError {
     super(404, 'Endpoint not found.');
   }
 }
+
+export class EndpointRuleNotFoundError extends AppError {
+  constructor() {
+    super(404, 'Rule not found.');
+  }
+}

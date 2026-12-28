@@ -1,4 +1,4 @@
-import type { Prisma } from '../generated/prisma/client.js';
+import type { EndpointAccess, Prisma } from '../generated/prisma/client.js';
 
 export type EndpointForCheck = {
   id: string;
@@ -7,6 +7,8 @@ export type EndpointForCheck = {
   expectedStatus: number;
   project: { baseUrl: string };
 };
+
+export type EndpointWithAccess = EndpointForCheck & { access: EndpointAccess | null };
 
 export type EndpointSettings = Pick<
   Prisma.EndpointCreateInput,

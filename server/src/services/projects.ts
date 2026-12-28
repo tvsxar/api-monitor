@@ -7,6 +7,7 @@ import {
   updateProjectByOwner,
 } from '../repositories/projects.js';
 import type { ProjectData } from '../types/project.js';
+import { didCheckPass } from './checkResults.js';
 
 const maxProjects = Number(process.env.MAX_PROJECTS_PER_USER ?? 5);
 
@@ -27,7 +28,7 @@ export async function getProject(ownerId: string, projectId: string) {
       const [lastCheck] = checkResults;
       return {
         ...endpoint,
-        lastCheckPassed: lastCheck ? lastCheck.actualStatus === lastCheck.expectedStatus : null,
+        lastCheckPassed: lastCheck ? didCheckPass(lastCheck) : null,
       };
     }),
   };

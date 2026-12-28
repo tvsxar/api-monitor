@@ -1,3 +1,5 @@
+import type { RuleSuggestion } from './rule'
+
 export type RunResult = {
   status?: number
   error?: string
@@ -15,4 +17,5 @@ export type CheckResult = {
   expectedStatus: number
   durationMs: number
   passed: boolean
+  failedRules: (RuleSuggestion & { reason?: 'response_json_unavailable' })[]
 }

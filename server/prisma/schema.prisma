@@ -95,6 +95,7 @@ model Endpoint {
   timeoutMs       Int             @default(10000)
   expectedStatus  Int             @default(200)
   access          EndpointAccess?
+  rules           EndpointRule[]
   checkResults    CheckResult[]
   nextCheckAt     DateTime        @default(now())
   createdAt       DateTime        @default(now())
@@ -103,6 +104,18 @@ model Endpoint {
   @@index([projectId])
   @@index([nextCheckAt])
   @@map("endpoint")
+}
+
+model EndpointRule {
+  id            String       @id @default(uuid())
+  endpointId    String
+  endpoint      Endpoint     @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  path          Json
+  operator      RuleOperator
+  expectedValue Json
+
+  @@index([endpointId])
+  @@map("endpoint_rule")
 }
 
 model CheckResult {
@@ -114,10 +127,17 @@ model CheckResult {
   expectedStatus Int
   actualStatus   Int?
   error          String?
+  failedRules    Json     @default("[]")
 
   @@index([endpointId, checkedAt])
   @@index([checkedAt])
   @@map("check_result")
+}
+
+enum RuleOperator {
+  type
+  equals
+  length_gt
 }
 
 enum EndpointAccessType {
